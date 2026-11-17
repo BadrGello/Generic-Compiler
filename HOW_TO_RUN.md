@@ -4,7 +4,7 @@ This guide provides simple, step-by-step instructions to build, test, and run th
 
 ---
 
-## ⚡ Option 1: Quick Run (One Command)
+## Option 1: Quick Run (One Command)
 
 From the project root directory (`D:\Github\Generic-Compiler`), run:
 
@@ -21,7 +21,7 @@ This automated script will:
 
 ---
 
-## 🛠️ Option 2: Step-by-Step Manual Commands
+## Option 2: Step-by-Step Manual Commands
 
 ### Step 1: Build the Project with CMake
 ```powershell

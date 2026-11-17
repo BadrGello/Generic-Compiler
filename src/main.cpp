@@ -9,22 +9,53 @@
 
 using namespace std;
 
+// Resolves file paths reliably whether running from project root, build/, or subdirectories
+string resolveInputPath(const string& path) {
+    // 1. If running from build/, check the source folder (../tests/...) first
+    string parentCandidate = "../" + path;
+    if (ifstream(parentCandidate).is_open()) {
+        return parentCandidate;
+    }
+    // 2. Check direct path as given (e.g. tests/sample_program.java from repo root)
+    if (ifstream(path).is_open()) {
+        return path;
+    }
+    // 3. Fallback: check filename only in current directory
+    size_t lastSlash = path.find_last_of("/\\");
+    if (lastSlash != string::npos) {
+        string base = path.substr(lastSlash + 1);
+        if (ifstream(base).is_open()) {
+            return base;
+        }
+    }
+    return path;
+}
+
 int main(int argc, char* argv[]) {
     // Usage: ./lexer_generator [rules_file] [input_program] [output_tokens] [output_table]
-    string rulesPath = (argc > 1) ? argv[1] : "tests/lexical_rules.txt";
-    string programPath = (argc > 2) ? argv[2] : "tests/sample_program.java";
-    string outputTokensPath = (argc > 3) ? argv[3] : "output_tokens.txt";
-    string outputTablePath = (argc > 4) ? argv[4] : "minimal_dfa_table.txt";
+    // Or convenient single argument: ./lexer_generator [input_program.java]
+    string rulesPath = "tests/lexical_rules.txt";
+    string programPath = "tests/sample_program.java";
+    string outputTokensPath = "output_tokens.txt";
+    string outputTablePath = "minimal_dfa_table.txt";
 
-    // Handle relative path fallbacks when executed directly inside build/
-    ifstream testRules(rulesPath);
-    if (!testRules.is_open()) {
-        rulesPath = "lexical_rules.txt";
+    if (argc == 2) {
+        string arg1 = argv[1];
+        // If single argument ends in .java, treat it directly as the input program file
+        if (arg1.length() >= 5 && arg1.substr(arg1.length() - 5) == ".java") {
+            programPath = arg1;
+        } else {
+            rulesPath = arg1;
+        }
+    } else if (argc > 2) {
+        rulesPath = argv[1];
+        programPath = argv[2];
+        if (argc > 3) outputTokensPath = argv[3];
+        if (argc > 4) outputTablePath = argv[4];
     }
-    ifstream testProg(programPath);
-    if (!testProg.is_open()) {
-        programPath = "sample_program.java";
-    }
+
+    rulesPath = resolveInputPath(rulesPath);
+    programPath = resolveInputPath(programPath);
 
     cout << "========================================================\n";
     cout << "       LEXICAL ANALYZER GENERATOR                       \n";

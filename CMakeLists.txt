@@ -43,8 +43,18 @@ target_link_libraries(test_step4 PRIVATE lexer_core)
 add_executable(lexer_generator src/main.cpp)
 target_link_libraries(lexer_generator PRIVATE lexer_core)
 
-# Copy rules file and sample program to build directory for out-of-source execution
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/tests/lexical_rules.txt DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/tests/lexical_rules.txt DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/tests)
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_program.java DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_program.java DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/tests)
+# Always copy latest test files to build directory on every build
+add_custom_command(TARGET lexer_generator POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_program.java
+        ${CMAKE_CURRENT_BINARY_DIR}/sample_program.java
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_program.java
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/sample_program.java
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/lexical_rules.txt
+        ${CMAKE_CURRENT_BINARY_DIR}/lexical_rules.txt
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/lexical_rules.txt
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/lexical_rules.txt
+)
