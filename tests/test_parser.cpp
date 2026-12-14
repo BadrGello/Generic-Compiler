@@ -174,6 +174,9 @@ static void testPdfSnippetWithoutElse(Fixture& fx) {
     printResult("PDF snippet", prog, r);
     assert(r.success && r.errorCount == 0);
     assert(r.derivation.back() == "int id ; id = num ; if ( id relop num ) { id = num ; }");
+    assert(Parser::writeDerivationFile(r, "derivation_pdfSnippet.txt"));
+    ParseResult lex = fx.run(prog, nullptr, true);   // lexeme mode
+    assert(Parser::writeDerivationFile(lex, "derivation_pdfSnippet_lexemes.txt"));
     cout << " [PASS] PDF snippet without else parsed with 0 errors (via ELSE_PART -> \\L)." << endl;
 }
 
