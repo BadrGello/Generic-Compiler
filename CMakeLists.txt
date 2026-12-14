@@ -46,6 +46,7 @@ target_link_libraries(lexer_generator PRIVATE lexer_core)
 # Phase 2: Parser Generator core library
 add_library(parser_core
     src/GrammarReader.cpp
+    src/Parser.cpp
 )
 target_link_libraries(parser_core PUBLIC lexer_core)
 
@@ -53,8 +54,13 @@ target_link_libraries(parser_core PUBLIC lexer_core)
 add_executable(test_grammar_reader tests/test_grammar_reader.cpp)
 target_link_libraries(test_grammar_reader PRIVATE parser_core)
 
+# Phase 2 Test executable for Part 3 (Parser driver)
+add_executable(test_parser tests/test_parser.cpp)
+target_link_libraries(test_parser PRIVATE parser_core)
+
 # Always copy latest test files to build directory on every build
 add_custom_command(TARGET lexer_generator POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/tests
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_program.java
         ${CMAKE_CURRENT_BINARY_DIR}/sample_program.java
