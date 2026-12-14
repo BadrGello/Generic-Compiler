@@ -4,7 +4,8 @@
 #include "../include/NFABuilder.h"
 #include "../include/DFABuilder.h"
 #include "../include/DFAMinimizer.h"
-#include "TestTableHelper.h"   // TEMP: replace with Member 2's TableBuilder when merged
+#include "FirstFollow.h"
+#include "TableBuilder.h"
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -49,7 +50,8 @@ struct Fixture {
         GrammarReader reader;
         bool ok = reader.parseFile(resolveTestPath("java_grammar.txt"), grammar);
         assert(ok);
-        table = buildTableForTests(grammar);
+        FirstFollow ff(grammar);
+        table = TableBuilder::build(grammar, ff);
         assert(table.isLL1);
     }
 
