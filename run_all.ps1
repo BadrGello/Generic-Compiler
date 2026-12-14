@@ -16,9 +16,12 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# 2. Run Test Suites
+# 2. Run Test Suites (Phase 1 + Phase 2)
 Write-Host "`n[2/5] Running automated test suites..." -ForegroundColor Yellow
-$tests = @("test_step0", "test_step1", "test_step2", "test_step3", "test_step4")
+$tests = @(
+    "test_step0", "test_step1", "test_step2", "test_step3", "test_step4",
+    "test_grammar_reader", "test_first_follow", "test_parser", "test_transform"
+)
 foreach ($t in $tests) {
     Write-Host "Running $t..." -ForegroundColor DarkCyan
     & ".\build\$t.exe"
@@ -28,13 +31,21 @@ foreach ($t in $tests) {
     }
 }
 
-# 3. Run Main Lexer Generator CLI
-Write-Host "`n[3/5] Running Main Lexer Generator CLI on sample_program.java..." -ForegroundColor Yellow
+# 3. Run Main Lexer Generator CLI & Integrated Phase 1 + Phase 2 Compiler CLI
+Write-Host "`n[3/5] Running Lexer Generator CLI & Integrated Compiler CLI..." -ForegroundColor Yellow
 & ".\build\lexer_generator.exe"
+& ".\build\compiler.exe" "tests/lexical_rules.txt" "tests/java_grammar.txt" "tests/phase2_test_if_else.java" "build/phase2"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Integrated compiler CLI failed on phase2_test_if_else.java!" -ForegroundColor Red
+    exit 1
+}
 
 # Copy generated outputs to docs folder as well
-Copy-Item ".\build\minimal_dfa_table.txt" ".\docs\" -Force
-Copy-Item ".\build\minimal_dfa_table.csv" ".\docs\" -Force
+Copy-Item ".\build\minimal_dfa_table.txt" ".\docs\" -Force -ErrorAction SilentlyContinue
+Copy-Item ".\build\minimal_dfa_table.csv" ".\docs\" -Force -ErrorAction SilentlyContinue
+Copy-Item ".\build\phase2_parsing_table.txt" ".\docs\parsing_table.txt" -Force -ErrorAction SilentlyContinue
+Copy-Item ".\build\phase2_parsing_table.csv" ".\docs\parsing_table.csv" -Force -ErrorAction SilentlyContinue
+Copy-Item ".\build\phase2_derivation.txt" ".\docs\derivation.txt" -Force -ErrorAction SilentlyContinue
 
 # 4. Run Flex Bonus Tool (flex-2.5.4a-1-bin)
 Write-Host "`n[4/5] Running Flex Bonus Tool (flex-2.5.4a)..." -ForegroundColor Yellow

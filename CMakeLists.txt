@@ -46,6 +46,7 @@ target_link_libraries(lexer_generator PRIVATE lexer_core)
 # Phase 2: Parser Generator core library
 add_library(parser_core
     src/GrammarReader.cpp
+    src/GrammarTransform.cpp
     src/FirstFollow.cpp
     src/TableBuilder.cpp
     src/Parser.cpp
@@ -63,6 +64,37 @@ target_link_libraries(test_first_follow PRIVATE parser_core)
 # Phase 2 Test executable for Part 3 (Parser driver)
 add_executable(test_parser tests/test_parser.cpp)
 target_link_libraries(test_parser PRIVATE parser_core)
+
+# Phase 2 Test executable for Bonus (GrammarTransform: left recursion + left factoring)
+add_executable(test_transform tests/test_transform.cpp)
+target_link_libraries(test_transform PRIVATE parser_core)
+
+# Integrated Phase 1 + Phase 2 Compiler CLI executable
+add_executable(compiler src/compiler_main.cpp)
+target_link_libraries(compiler PRIVATE parser_core)
+
+# Always copy latest test files to build directory on every build
+add_custom_command(TARGET compiler POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/tests
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_program.java
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/sample_program.java
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/lexical_rules.txt
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/lexical_rules.txt
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/java_grammar.txt
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/java_grammar.txt
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/java_grammar_raw.txt
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/java_grammar_raw.txt
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/phase2_test_if_only.java
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/phase2_test_if_only.java
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/phase2_test_if_else.java
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/phase2_test_if_else.java
+)
 
 # Always copy latest test files to build directory on every build
 add_custom_command(TARGET lexer_generator POST_BUILD

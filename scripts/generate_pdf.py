@@ -1,12 +1,21 @@
 import os
+import sys
 import subprocess
 import markdown
 
 def main():
     root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    md_path = os.path.join(root_dir, "docs", "Project_Report.md")
-    html_path = os.path.join(root_dir, "docs", "Project_Report.html")
-    pdf_path = os.path.join(root_dir, "docs", "Project_Report.pdf")
+    if len(sys.argv) > 1:
+        md_path = os.path.abspath(sys.argv[1])
+        base, _ = os.path.splitext(md_path)
+        html_path = base + ".html"
+        pdf_path = base + ".pdf"
+        doc_title = os.path.basename(base).replace("_", " ")
+    else:
+        md_path = os.path.join(root_dir, "docs", "Project_Report.md")
+        html_path = os.path.join(root_dir, "docs", "Project_Report.html")
+        pdf_path = os.path.join(root_dir, "docs", "Project_Report.pdf")
+        doc_title = "Phase 1: Lexical Analyzer Generator — Project Report"
 
     print(f"Reading {md_path}...")
     with open(md_path, "r", encoding="utf-8") as f:
@@ -23,7 +32,7 @@ def main():
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Phase 1: Lexical Analyzer Generator — Project Report</title>
+    <title>{doc_title}</title>
     <style>
         @page {{
             size: A4;
