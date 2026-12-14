@@ -160,6 +160,7 @@ static void testCleanProgram(Fixture& fx) {
     assert(lex.derivation.back() == "int x ; x = 5 ; if ( x > 2 ) { x = 0 ; } else { x = 1 ; }");
 
     assert(Parser::writeDerivationFile(r, "derivation_clean.txt"));
+    assert(Parser::writeDerivationFile(lex, "derivation_lexemes.txt"));
     cout << " [PASS] 0 errors, " << r.derivation.size() << " derivation lines, written to derivation_clean.txt" << endl;
 }
 
