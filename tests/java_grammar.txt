@@ -7,7 +7,8 @@
 | ASSIGNMENT
 # DECLARATION = PRIMITIVE_TYPE 'id' ';'
 # PRIMITIVE_TYPE = 'int' | 'float'
-# IF = 'if' '(' EXPRESSION ')' '{' STATEMENT '}' 'else' '{' STATEMENT '}'
+# IF = 'if' '(' EXPRESSION ')' '{' STATEMENT '}' ELSE_PART
+# ELSE_PART = 'else' '{' STATEMENT '}' | \L
 # WHILE = 'while' '(' EXPRESSION ')' '{' STATEMENT '}'
 # ASSIGNMENT = 'id' '=' EXPRESSION ';'
 # EXPRESSION = SIMPLE_EXPRESSION EXPRESSION_PRIME

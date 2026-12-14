@@ -85,4 +85,10 @@ add_custom_command(TARGET lexer_generator POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/java_grammar_raw.txt
         ${CMAKE_CURRENT_BINARY_DIR}/tests/java_grammar_raw.txt
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/phase2_test_if_only.java
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/phase2_test_if_only.java
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/phase2_test_if_else.java
+        ${CMAKE_CURRENT_BINARY_DIR}/tests/phase2_test_if_else.java
 )

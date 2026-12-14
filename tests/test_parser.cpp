@@ -165,17 +165,16 @@ static void testCleanProgram(Fixture& fx) {
 }
 
 // ---------------------------------------------------------------------------
-// TEST 4: PDF snippet (no else) + Phase 1 sample (comma list) as recovery demos
+// TEST 4: PDF snippet (no else) -> 0 errors thanks to optional ELSE_PART
 // ---------------------------------------------------------------------------
 static void testPdfSnippetWithoutElse(Fixture& fx) {
-    cout << "\n=== TEST 4: PDF SNIPPET WITHOUT else (error recovery) ===" << endl;
+    cout << "\n=== TEST 4: PDF SNIPPET WITHOUT else ===" << endl;
     string prog = "int x;\nx = 5;\nif (x > 2)\n{\n  x = 0;\n}\n";
     ParseResult r = fx.run(prog);
     printResult("PDF snippet", prog, r);
-    assert(!r.success);
-    assert(anyErrorContains(r, "Missing 'else'"));
-    assert(anyErrorContains(r, "end of file"));
-    cout << " [PASS] reports the missing 'else' / '{' / '}' and terminates." << endl;
+    assert(r.success && r.errorCount == 0);
+    assert(r.derivation.back() == "int id ; id = num ; if ( id relop num ) { id = num ; }");
+    cout << " [PASS] PDF snippet without else parsed with 0 errors (via ELSE_PART -> \\L)." << endl;
 }
 
 static void testPhase1Sample(Fixture& fx) {

@@ -56,9 +56,9 @@ Phase 1's [`tests/lexical_rules.txt`](../tests/lexical_rules.txt) produces token
 * **Problem 1**: Phase 1's [`tests/sample_program.java`](../tests/sample_program.java) starts with `int sum , count , pass , mnt;`, whereas Page 3's `DECLARATION = PRIMITIVE_TYPE 'id' ';'` only allows **one** identifier per declaration (`int x;`).
 * **Problem 2**: Page 3's sample box shows `if (x > 2) { x = 0; }` **without** an `else` clause, even though Page 3's `IF` rule requires `'else' '{' STATEMENT '}'`!
 * **Team Rule**:
-  - Keep Page 3's grammar exact in `tests/java_grammar.txt` / `tests/java_grammar_raw.txt`.
-  - Test the clean version with `else` (`int x; x = 5; if (x > 2) { x = 0; } else { x = 1; }`) for **0-error leftmost derivation**.
-  - Test both Page 3's snippet (missing `else`) and Phase 1's `sample_program.java` (comma list `, count , ...`) as **integration + panic-mode error recovery** demonstrations (and document this explicitly in the report's *Assumptions* section).
+  - Keep the exact original Page 3 rules untouched in `tests/java_grammar_raw.txt` (strict `if ... else`, used for testing the Bonus transformer).
+  - In `tests/java_grammar.txt` (the LL(1) grammar), `IF` uses optional `ELSE_PART = 'else' '{' STATEMENT '}' | \L` — still **100% LL(1)** because braces `'{' STATEMENT '}'` ensure `'else'` never enters `FOLLOW(ELSE_PART)`.
+  - Test **both** [`tests/phase2_test_if_only.java`](../tests/phase2_test_if_only.java) (Page 3's exact snippet without `else`) and [`tests/phase2_test_if_else.java`](../tests/phase2_test_if_else.java) (full `if ... else`), plus Phase 1's `sample_program.java` (demonstrating panic-mode recovery on `, count , ...`).
 
 ### Catch 6: Page 4 Report Requirements Typo
 * Page 4 items `c.` and `d.` accidentally still say *"minimal DFA transition table"* and *"stream of tokens"* (copied from Phase 1). For Phase 2, these mean:

@@ -82,24 +82,29 @@ void testConvertedLL1Grammar() {
     bool ok = reader.parseFile(path, g);
     assert(ok && "LL(1) Java grammar should parse cleanly");
     assert(g.startSymbol == "METHOD_BODY");
-    assert(g.nonTerminalsOrder.size() == 17);
+    assert(g.nonTerminalsOrder.size() == 18);
 
-    // Verify helper _PRIME rules contain lambda productions
-    vector<string> primes = {
+    // Verify helper _PRIME rules and optional ELSE_PART contain lambda productions
+    vector<string> nullableRules = {
         "STATEMENT_LIST_PRIME",
+        "ELSE_PART",
         "EXPRESSION_PRIME",
         "SIMPLE_EXPRESSION_PRIME",
         "TERM_PRIME"
     };
-    for (const auto& pName : primes) {
-        assert(g.nonTerminals.count(pName) == 1);
-        const auto& prods = g.productions[pName];
+    for (const auto& rName : nullableRules) {
+        assert(g.nonTerminals.count(rName) == 1);
+        const auto& prods = g.productions[rName];
         assert(prods.size() == 2);
         assert(prods[1].isLambda());
     }
 
+    // Verify IF delegates optional else clause to ELSE_PART
+    assert(g.productions["IF"].size() == 1);
+    assert(g.productions["IF"][0].rhs.back() == Symbol::nonTerminal("ELSE_PART"));
+
     printGrammarSummary("LL(1) Java CFG Summary", g);
-    cout << " [PASS] Hand-converted LL(1) CFG parsed cleanly with all _PRIME and \\L rules." << endl;
+    cout << " [PASS] Hand-converted LL(1) CFG parsed cleanly with all _PRIME, ELSE_PART, and \\L rules." << endl;
 }
 
 void testEscapesAndCurlyQuotes() {

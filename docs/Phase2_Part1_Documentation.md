@@ -80,7 +80,8 @@ Implemented in [`include/GrammarReader.h`](../include/GrammarReader.h) and [`src
 7. **Hand-Converted LL(1) Java CFG (`tests/java_grammar.txt`)**:
    - Eliminated immediate left recursion in `STATEMENT_LIST`, `SIMPLE_EXPRESSION`, and `TERM`.
    - Left-factored common `SIMPLE_EXPRESSION` prefix in `EXPRESSION`.
-   - Stored original raw CFG separately in [`tests/java_grammar_raw.txt`](../tests/java_grammar_raw.txt) for testing the Bonus automatic grammar transformer.
+   - Factored optional `else` into `ELSE_PART = 'else' '{' STATEMENT '}' | \L` so both `if (...) { ... }` and `if (...) { ... } else { ... }` parse without errors.
+   - Kept the untouched original Page 3 CFG in [`tests/java_grammar_raw.txt`](../tests/java_grammar_raw.txt) for testing the Bonus automatic grammar transformer.
 
 ---
 
@@ -90,6 +91,7 @@ Implemented in [`include/GrammarReader.h`](../include/GrammarReader.h) and [`src
 2. **Helper Nonterminal Naming (`_PRIME`)**: Because `'` delimiters enclose terminal tokens, generated/transformed nonterminals use `_PRIME` (`STATEMENT_LIST_PRIME`, `EXPRESSION_PRIME`, `SIMPLE_EXPRESSION_PRIME`, `TERM_PRIME`) instead of `'`.
 3. **Start Symbol Convention**: The LHS of the first `#` rule in the file is treated as the grammar's start symbol `S`.
 4. **Page 3 Expression Layering**: Used Page 3's precedence-layered grammar (`EXPRESSION` -> `SIMPLE_EXPRESSION` -> `TERM` -> `FACTOR`) rather than Page 2's flat `E -> E op E`, because flat binary expressions remain ambiguous and non-LL(1) even after left-recursion removal.
+5. **Optional `else` via `ELSE_PART` (Still 100% LL(1))**: Page 3's `IF` rule requires `'else'`, while Page 3's own test snippet omits `else`. Factoring `ELSE_PART = 'else' '{' STATEMENT '}' | \L` in [`tests/java_grammar.txt`](../tests/java_grammar.txt) keeps the grammar completely LL(1) because every `if` body is wrapped in `'{' STATEMENT '}'` (`FIRST(ELSE_PART) = {'else'}` and `FOLLOW(ELSE_PART) = {'int', 'float', 'if', 'while', 'id', '}', '$'}`, which are strictly disjoint). Both [`tests/phase2_test_if_only.java`](../tests/phase2_test_if_only.java) and [`tests/phase2_test_if_else.java`](../tests/phase2_test_if_else.java) are included for verification, while [`tests/java_grammar_raw.txt`](../tests/java_grammar_raw.txt) preserves the original unmodified PDF rules.
 
 ---
 
@@ -97,6 +99,6 @@ Implemented in [`include/GrammarReader.h`](../include/GrammarReader.h) and [`src
 
 [`tests/test_grammar_reader.cpp`](../tests/test_grammar_reader.cpp) verifies all features across 4 test suites:
 * **Test 1 (Raw Page 3 Java CFG)**: Parsed [`tests/java_grammar_raw.txt`](../tests/java_grammar_raw.txt) — 13 nonterminals, 18 terminals, `startSymbol = METHOD_BODY`, multi-line `STATEMENT` (4 productions), and `'='` terminal inside `ASSIGNMENT`.
-* **Test 2 (Hand-Converted LL(1) Java CFG)**: Parsed [`tests/java_grammar.txt`](../tests/java_grammar.txt) — 17 nonterminals including all 4 `_PRIME` helper nonterminals with `\L` productions.
+* **Test 2 (Hand-Converted LL(1) Java CFG)**: Parsed [`tests/java_grammar.txt`](../tests/java_grammar.txt) — 18 nonterminals including all 4 `_PRIME` helper nonterminals and `ELSE_PART` with `\L` productions.
 * **Test 3 (Escapes & Curly Quotes)**: Verified `‘id’`, `\|`, `\'`, `'='`, and `\L`.
 * **Test 4 (Broken Grammar Diagnostics)**: Verified exact error catching on 9 invalid cases (undefined nonterminal, unclosed quote, empty RHS, trailing `|`, empty `''`, missing `=`, missing `#`, apostrophe in nonterminal name, and missing file).
