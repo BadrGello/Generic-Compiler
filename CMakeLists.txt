@@ -46,6 +46,8 @@ target_link_libraries(lexer_generator PRIVATE lexer_core)
 # Phase 2: Parser Generator core library
 add_library(parser_core
     src/GrammarReader.cpp
+    src/FirstFollow.cpp
+    src/TableBuilder.cpp
     src/Parser.cpp
 )
 target_link_libraries(parser_core PUBLIC lexer_core)
@@ -53,6 +55,10 @@ target_link_libraries(parser_core PUBLIC lexer_core)
 # Phase 2 Test executable for Part 1 (GrammarReader)
 add_executable(test_grammar_reader tests/test_grammar_reader.cpp)
 target_link_libraries(test_grammar_reader PRIVATE parser_core)
+
+# Phase 2 Test executable for Part 2 (FIRST/FOLLOW + parsing table)
+add_executable(test_first_follow tests/test_first_follow.cpp)
+target_link_libraries(test_first_follow PRIVATE parser_core)
 
 # Phase 2 Test executable for Part 3 (Parser driver)
 add_executable(test_parser tests/test_parser.cpp)
