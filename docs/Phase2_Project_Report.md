@@ -14,6 +14,7 @@
 6. [Section E: Assumptions Made and Justifications](#6-section-e-assumptions-made-and-justifications)
 7. [Section F: Bonus Task — Automatic Left Recursion Elimination & Left Factoring](#7-section-f-bonus-task--automatic-left-recursion-elimination--left-factoring)
 8. [Section G: Build, Usage & Test Verification](#8-section-g-build-usage--test-verification)
+9. [Section H: Console Output — Error Detection & Panic-Mode Error Handling](#9-section-h-console-output--error-detection--panic-mode-error-handling)
 
 ---
 
@@ -445,3 +446,100 @@ cmake --build build
 | `test_first_follow` | `FIRST`/`FOLLOW`, LL(1) table, conflict detection, `SYNCH` entries | PASS |
 | `test_parser` | Leftmost derivation, lexer adapter, panic-mode recovery, EOF guard | PASS |
 | `test_transform` | Direct LR, indirect LR, multi-level left factoring, raw Java CFG → LL(1) | PASS |
+
+---
+
+## 9. Section H: Console Output — Error Detection & Panic-Mode Error Handling
+
+Below are verbatim console outputs demonstrating how the compiler detects syntax/grammar errors and recovers using panic-mode error recovery.
+
+### 9.1 Panic-Mode Error Recovery on `tests/sample_program.java` (`compiler.exe`)
+Command:
+```powershell
+.\build\compiler.exe tests\lexical_rules.txt tests\java_grammar.txt tests\sample_program.java
+```
+Console Output:
+```text
+========================================================
+     GENERIC COMPILER - PHASE 1 & PHASE 2 PIPELINE      
+========================================================
+[Phase 1] Parsing lexical rules from: tests\lexical_rules.txt
+   -> Loaded 18 token rules.
+   -> NFA states: 733 | DFA states: 185 | Minimal DFA states: 44
+   -> Saved minimal DFA table to: minimal_dfa_table.txt & minimal_dfa_table.csv
+
+[Phase 2] Reading CFG from: tests\java_grammar.txt
+   -> Start symbol: METHOD_BODY | Nonterminals: 18 | Terminals: 18
+[Phase 2] Computing FIRST and FOLLOW sets...
+   -> Saved FIRST/FOLLOW sets to: first_follow.txt
+[Phase 2] Building LL(1) Predictive Parsing Table...
+   -> Saved predictive parsing table to: parsing_table.txt & parsing_table.csv
+   -> Grammar is LL(1) (0 conflicts).
+
+[Parse] Reading source program from: tests\sample_program.java
+[Parse] Running top-down predictive parser (pulling tokens via getNextToken())...
+Syntax Error (line 1, col 9): Missing ';' (inserted), found ','
+Syntax Error (line 1, col 9): Unexpected ',' while parsing STATEMENT_LIST_PRIME (skipped)
+Syntax Error (line 1, col 17): Missing '=' (inserted), found ','
+Syntax Error (line 1, col 17): Unexpected ',' while parsing EXPRESSION (skipped)
+Syntax Error (line 1, col 24): Unexpected ',' while parsing TERM_PRIME (skipped)
+Syntax Error (line 1, col 26): Unexpected 'mnt' while parsing TERM_PRIME (skipped)
+   -> Saved 23 streamed tokens to: output_tokens.txt
+   -> Saved leftmost derivation (45 sentential forms) to: derivation.txt
+
+========================================================
+                      SYMBOL TABLE                      
+========================================================
+Identifier          Type           First Line  Occurrences 
+--------------------------------------------------------
+sum                 id             1           1           
+count               id             1           1           
+pass                id             1           4           
+mnt                 id             1           1           
+========================================================
+
+========================================================
+Lexical errors : 0
+Syntax errors  : 6
+STATUS: PARSING COMPLETED WITH ERROR RECOVERY
+========================================================
+```
+* **How it recovered:** When encountering `,` after `int sum`, the parser inserted the missing `;`, skipped the unexpected comma/identifier tokens using empty-cell panic recovery, synchronized on `while (pass != 10) { pass = pass + 1; }`, and completed parsing cleanly to EOF.
+
+### 9.2 Additional Panic-Mode Recovery Console Examples (`test_parser.exe`)
+**Example A — Extra operator inside an expression (`x = 5 + * 2; x = 1;`):**
+```text
+Syntax errors: 1
+  Syntax Error (line 2, col 9): Unexpected '*' while parsing TERM (skipped)
+ [PASS] '*' reported, parser resumed and parsed 'x = 1;'.
+```
+
+**Example B — Unclosed block / Unexpected EOF (`while (x < 10) { x = x + 1;`):**
+```text
+Syntax errors: 1
+  Syntax Error (line 4, col 1): Missing '}' (inserted), found end of file
+ [PASS] terminated cleanly at EOF (no infinite loop).
+```
+
+### 9.3 Non-LL(1) Grammar Rejection (`java_grammar_raw.txt` without `--transform`)
+Command:
+```powershell
+.\build\compiler.exe tests\lexical_rules.txt tests\java_grammar_raw.txt tests\phase2_test_if_else.java
+```
+Console Output:
+```text
+[Phase 2] Reading CFG from: tests\java_grammar_raw.txt
+   -> Start symbol: METHOD_BODY | Nonterminals: 13 | Terminals: 18
+[Phase 2] Computing FIRST and FOLLOW sets...
+[Phase 2] Building LL(1) Predictive Parsing Table...
+
+Error: Input grammar is NOT LL(1)! Found 18 conflict(s):
+  - Conflict at M[STATEMENT_LIST, float]: STATEMENT_LIST -> STATEMENT  vs  STATEMENT_LIST -> STATEMENT_LIST STATEMENT
+  - Conflict at M[STATEMENT_LIST, id]: STATEMENT_LIST -> STATEMENT  vs  STATEMENT_LIST -> STATEMENT_LIST STATEMENT
+  ...
+  - Conflict at M[EXPRESSION, id]: EXPRESSION -> SIMPLE_EXPRESSION  vs  EXPRESSION -> SIMPLE_EXPRESSION 'relop' SIMPLE_EXPRESSION
+  - Conflict at M[SIMPLE_EXPRESSION, id]: SIMPLE_EXPRESSION -> TERM  vs  SIMPLE_EXPRESSION -> SIMPLE_EXPRESSION 'addop' TERM
+  - Conflict at M[TERM, id]: TERM -> FACTOR  vs  TERM -> TERM 'mulop' FACTOR
+Aborting parsing. See parsing_table.txt for details.
+```
+* Passing `--transform` automatically eliminates these 18 conflicts via `GrammarTransform` and produces a 0-conflict LL(1) table.
