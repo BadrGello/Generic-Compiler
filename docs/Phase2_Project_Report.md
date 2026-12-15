@@ -29,15 +29,7 @@ Phase 2 implements an automatic **LL(1) Predictive Parser Generator** in C++17 t
 5. **Constructs the LL(1) Predictive Parsing Table** (`TableBuilder`), reporting conflicts if the grammar is not LL(1) and inserting `SYNCH` entries from `FOLLOW` sets.
 6. **Drives Top-Down Predictive Parsing** (`Parser`), pulling tokens on demand via `LexicalAnalyzer::getNextToken()`, outputting the **leftmost derivation sentential forms** one per line, and recovering from syntax errors using **panic-mode error recovery**.
 
-```text
-[lexical_rules.txt] ─► RuleParser ─► NFABuilder ─► DFABuilder ─► DFAMinimizer ─► LexicalAnalyzer
-                                                                                       │ getNextToken()
-[java_grammar.txt]  ─► GrammarReader ─► (Bonus: GrammarTransform) ─► FirstFollow ─► TableBuilder ─► Parser
-                                                                                                      │
-                                              ┌───────────────────────────────────────────────────────┘
-                                              ▼
-                          parsing_table.{txt,csv} + derivation.txt + error recovery
-```
+![Phase 2 LL(1) Parser Generator Architecture](phase2_pipeline_diagram.svg)
 
 ---
 
@@ -74,7 +66,7 @@ struct Production {
 * Epsilon productions store `rhs = { Symbol::lambda() }`, enabling uniform handling during `FIRST`/`FOLLOW` computation, table generation, and stack expansion.
 
 ### 2.3 `Grammar` (`include/Grammar.h`)
-Models the formal 4-tuple $G = (T, NT, S, P)$:
+Models the formal 4-tuple **G = (T, NT, S, P)**:
 ```cpp
 struct Grammar {
     string startSymbol;                          // First rule's LHS in the grammar file
@@ -87,7 +79,7 @@ struct Grammar {
 * `makeFreshNonTerminal(base)` generates collision-free helper nonterminals using the `_PRIME` naming convention (`TERM_PRIME`, `S_PRIME2`, etc.) so apostrophes (`'`) never conflict with terminal quotes.
 
 ### 2.4 `TableEntry` & `ParsingTable` (`include/Grammar.h`)
-Represents the LL(1) predictive parsing table $M[A, a]$:
+Represents the LL(1) predictive parsing table **M[A, a]**:
 ```cpp
 struct TableEntry {
     enum class Kind { EMPTY, PRODUCTION, SYNCH };
@@ -121,20 +113,20 @@ struct ParsingTable {
 4. **Validation:** Reports line-numbered errors for unclosed quotes, empty RHS or alternatives, invalid apostrophes in nonterminal names, and undefined nonterminals referenced on any RHS.
 
 ### 3.2 `FIRST` and `FOLLOW` Computation (`FirstFollow.cpp`)
-* **`FIRST` sets:** Computed via fixed-point iteration until no set grows. For a sequence $Y_1 Y_2 \dots Y_k$ (`firstOfSequence`):
-  * Add $\text{FIRST}(Y_i) \setminus \{\lambda\}$ sequentially.
-  * Stop at the first $Y_i$ that is not nullable; add $\lambda$ only if every $Y_i$ is nullable.
-* **`FOLLOW` sets:** Initialize $\text{FOLLOW}(S) = \{\$\}$, then iterate until fixed-point:
-  * For every production $A \to \alpha B \beta$: add $\text{FIRST}(\beta) \setminus \{\lambda\}$ to $\text{FOLLOW}(B)$.
-  * If $\beta$ is empty or $\lambda \in \text{FIRST}(\beta)$: add $\text{FOLLOW}(A)$ to $\text{FOLLOW}(B)$.
+* **`FIRST` sets:** Computed via fixed-point iteration until no set grows. For a sequence **Y<sub>1</sub> Y<sub>2</sub> … Y<sub>k</sub>** (`firstOfSequence`):
+  * Add **FIRST(Y<sub>i</sub>) \ {λ}** sequentially.
+  * Stop at the first **Y<sub>i</sub>** that is not nullable; add **λ** only if every **Y<sub>i</sub>** is nullable.
+* **`FOLLOW` sets:** Initialize **FOLLOW(S) = {$}**, then iterate until fixed-point:
+  * For every production **A → α B β**: add **FIRST(β) \ {λ}** to **FOLLOW(B)**.
+  * If **β** is empty or **λ ∈ FIRST(β)**: add **FOLLOW(A)** to **FOLLOW(B)**.
 
 ### 3.3 LL(1) Parsing Table Construction & Conflict Detection (`TableBuilder.cpp`)
 1. Initialize columns with all terminals plus `$` (never `\L`).
-2. For each production $A \to \alpha$:
-   * For each terminal $a \in \text{FIRST}(\alpha) \setminus \{\lambda\}$, insert $A \to \alpha$ into $M[A, a]$.
-   * If $\lambda \in \text{FIRST}(\alpha)$, for each $b \in \text{FOLLOW}(A)$, insert $A \to \alpha$ into $M[A, b]$.
-   * **Conflict Detection:** If $M[A, t]$ already holds a different production, set `table.isLL1 = false` and record a detailed conflict message naming `[A, t]` and both rules.
-3. **`SYNCH` Population:** After all productions are placed, for every nonterminal $A$ and every $b \in \text{FOLLOW}(A)$, if $M[A, b]$ is still `EMPTY`, set it to `SYNCH` (never overwriting an existing production).
+2. For each production **A → α**:
+   * For each terminal **a ∈ FIRST(α) \ {λ}**, insert **A → α** into **M[A, a]**.
+   * If **λ ∈ FIRST(α)**, for each **b ∈ FOLLOW(A)**, insert **A → α** into **M[A, b]**.
+   * **Conflict Detection:** If **M[A, t]** already holds a different production, set `table.isLL1 = false` and record a detailed conflict message naming `[A, t]` and both rules.
+3. **`SYNCH` Population:** After all productions are placed, for every nonterminal **A** and every **b ∈ FOLLOW(A)**, if **M[A, b]** is still `EMPTY`, set it to `SYNCH` (never overwriting an existing production).
 
 ### 3.4 Predictive Parsing Driver & Panic-Mode Recovery (`Parser.cpp`)
 Implements table-driven top-down predictive parsing (Dragon Book Algorithm 4.31):
@@ -144,7 +136,7 @@ Implements table-driven top-down predictive parsing (Dragon Book Algorithm 4.31)
   * If `t` matches `a`: append `t` (or its lexeme with `--lexemes`) to `matched`, pop `t`, advance `a = nextToken()`.
   * **Panic-Mode Case 1 (Terminal Mismatch):** Report `Missing 't' (inserted), found 'a'`, pop `t`, keep `a`.
 * **Nonterminal on top (`A`):**
-  * If $M[A, a]$ is a production $A \to \alpha$: pop `A`, push $\alpha$ in reverse (skipping `\L`), and emit the updated sentential form.
+  * If **M[A, a]** is a production **A → α**: pop `A`, push **α** in reverse (skipping `\L`), and emit the updated sentential form.
   * **Panic-Mode Case 2 (`EMPTY` cell):** If `a == EOF`, pop `A` (EOF termination guard); otherwise report `Unexpected 'a' while parsing A (skipped)` and advance `a = nextToken()`.
   * **Panic-Mode Case 3 (`SYNCH` cell):** Report `Unexpected 'a' while parsing A (popping A)`, pop `A`, keep `a`.
 
@@ -389,12 +381,12 @@ Implemented in `include/GrammarTransform.h` and `src/GrammarTransform.cpp`, and 
 
 ### 7.1 Algorithms Implemented
 1. **Indirect & Direct Left Recursion Elimination (Algorithm 4.19):**
-   * Iterates over original nonterminals $A_1, \dots, A_n$ (keeping `startSymbol` first).
-   * For each $j < i$, substitutes $A_j \to \delta_m$ into every production $A_i \to A_j \gamma$, concatenating RHS sequences while stripping redundant `\L` symbols.
-   * Splits immediate left-recursive rules $A_i \to A_i \alpha \mid \beta$ into $A_i \to \beta A_i\_PRIME$ and $A_i\_PRIME \to \alpha A_i\_PRIME \mid \lambda$.
+   * Iterates over original nonterminals **A<sub>1</sub>, …, A<sub>n</sub>** (keeping `startSymbol` first).
+   * For each **j < i**, substitutes **A<sub>j</sub> → δ<sub>m</sub>** into every production **A<sub>i</sub> → A<sub>j</sub> γ**, concatenating RHS sequences while stripping redundant `\L` symbols.
+   * Splits immediate left-recursive rules **A<sub>i</sub> → A<sub>i</sub> α | β** into **A<sub>i</sub> → β A<sub>i</sub>_PRIME** and **A<sub>i</sub>_PRIME → α A<sub>i</sub>_PRIME | λ**.
 2. **Iterative Left Factoring (Algorithm 4.21):**
    * Runs **after** left recursion elimination.
-   * Repeatedly finds the longest common prefix $\alpha$ shared by $\ge 2$ productions of a nonterminal $A$, factors them into $A \to \alpha A\_PRIME$ with remainders in $A\_PRIME$ (empty remainder becomes `\L`), and repeats until no common prefixes remain.
+   * Repeatedly finds the longest common prefix **α** shared by **≥ 2** productions of a nonterminal **A**, factors them into **A → α A_PRIME** with remainders in **A_PRIME** (empty remainder becomes `\L`), and repeats until no common prefixes remain.
 
 ### 7.2 Automatic Transformation of `tests/java_grammar_raw.txt`
 * **Before `--transform`:** 13 nonterminals, **NOT LL(1) (18 conflicts)**.

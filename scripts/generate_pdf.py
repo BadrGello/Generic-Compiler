@@ -82,7 +82,7 @@ def main():
         }}
         pre, code {{
             font-family: Consolas, "Courier New", Courier, monospace;
-            font-size: 9pt;
+            font-size: 8.5pt;
         }}
         p code, li code {{
             background-color: #edf2f7;
@@ -98,7 +98,7 @@ def main():
             overflow-x: auto;
             white-space: pre-wrap;
             word-wrap: break-word;
-            page-break-inside: avoid;
+            page-break-inside: auto;
         }}
         table {{
             border-collapse: collapse;
