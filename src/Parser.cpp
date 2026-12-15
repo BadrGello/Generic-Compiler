@@ -148,6 +148,7 @@ ParseResult Parser::parse(const TokenSource& nextToken) {
                 // Panic mode, case 1: pretend the missing terminal was there
                 report(where(look) + "Missing '" + top.name + "' (inserted), found " +
                        describeLookahead(look));
+                matched.push_back(top.name);
                 stack.pop_back();         // input is NOT advanced
             }
             continue;

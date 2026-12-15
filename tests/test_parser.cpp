@@ -203,8 +203,8 @@ static void testMissingSemicolon(Fixture& fx) {
     assert(!r.success);
     assert(r.errorCount == 1);
     assert(anyErrorContains(r, "Missing ';' (inserted), found 'x'"));
-    // Recovery worked: the next statement 'x = 5;' was still parsed after the error
-    assert(r.derivation.back() == "int id id = num ;");
+    // Recovery worked: ';' was inserted in the derivation and the next statement 'x = 5;' was parsed
+    assert(r.derivation.back() == "int id ; id = num ;");
     cout << " [PASS] exactly 1 error, parsing resumed at 'x = 5;'." << endl;
 }
 
@@ -227,6 +227,7 @@ static void testUnexpectedEof(Fixture& fx) {
     assert(!r.success);
     assert(anyErrorContains(r, "Missing '}'"));
     assert(anyErrorContains(r, "found end of file"));
+    assert(r.derivation.back() == "while ( id relop num ) { id = id addop num ; }");
     cout << " [PASS] terminated cleanly at EOF (no infinite loop)." << endl;
 }
 

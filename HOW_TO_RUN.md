@@ -57,11 +57,19 @@ Common runs from the project root:
    ```powershell
    .\build\compiler.exe tests\lexical_rules.txt tests\java_grammar.txt tests\phase2_test_if_only.java build\if_only
    ```
+   ### DISCUSSION
+   ```powershell
+      .\build\compiler.exe tests\lexical_rules.txt tests\java_grammar.txt tests\discussion.java build\TA
+   ```
 
 3. **Run Bonus Mode (`--transform`) on the Original Unmodified PDF Grammar** (`tests/java_grammar_raw.txt`):
    Automatically eliminates left recursion and performs left factoring before building `FIRST`/`FOLLOW` and the LL(1) table:
    ```powershell
    .\build\compiler.exe tests\lexical_rules.txt tests\java_grammar_raw.txt tests\phase2_test_if_else.java build\bonus --transform
+   ```
+   ### DISCUSSION
+   ```powershell
+   .\build\compiler.exe tests\lexical_rules.txt tests\discussion_grammer.txt tests\phase2_test_if_only.java build\TA_BONUS --transform
    ```
 
 4. **Test Panic-Mode Error Recovery** (e.g. Phase 1 `sample_program.java` with comma-separated declaration):
